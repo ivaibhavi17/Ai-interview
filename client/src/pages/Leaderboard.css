@@ -1,0 +1,206 @@
+.leaderboard-shell {
+  min-height: 100vh;
+  background: var(--bg-main, #0f172a);
+  color: var(--text-main, #f8fafc);
+  padding-bottom: 3rem;
+}
+
+.leaderboard-main {
+  max-width: 1000px;
+  margin: 2rem auto;
+  padding: 0 1.5rem;
+}
+
+.leaderboard-hero {
+  text-align: center;
+  padding: 2.5rem;
+  margin-bottom: 2rem;
+  border-radius: 20px;
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.trophy-icon-wrapper {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 1rem auto;
+  border-radius: 50%;
+  background: rgba(245, 158, 11, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
+}
+
+.leaderboard-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-h, #ffffff);
+  margin-bottom: 0.5rem;
+}
+
+.leaderboard-sub {
+  color: var(--text-sub, #94a3b8);
+  font-size: 0.95rem;
+}
+
+.leaderboard-table-card {
+  padding: 1.5rem;
+  border-radius: 16px;
+  background: rgba(30, 41, 59, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow-x: auto;
+}
+
+.lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.lb-table th {
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--text-sub, #94a3b8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+}
+
+.lb-table td {
+  padding: 1.2rem 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  vertical-align: middle;
+}
+
+.lb-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.lb-rank-col {
+  width: 60px;
+}
+
+.rank-number {
+  font-weight: 700;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rank-number.r-1 { color: #f59e0b; font-size: 1.3rem; }
+.rank-number.r-2 { color: #94a3b8; font-size: 1.2rem; }
+.rank-number.r-3 { color: #b45309; font-size: 1.2rem; }
+
+.lb-user-col {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.lb-user-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #fff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lb-user-name {
+  font-weight: 600;
+  color: var(--text-h, #ffffff);
+}
+
+.lb-user-email {
+  font-size: 0.8rem;
+  color: var(--text-sub, #94a3b8);
+}
+
+.lb-interviews-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.lb-score-val {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.lb-best-val {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-h, #ffffff);
+}
+
+.tier-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  gap: 0.3rem;
+}
+
+.tier-gold {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.tier-silver {
+  background: rgba(148, 163, 184, 0.2);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+.tier-bronze {
+  background: rgba(180, 83, 9, 0.2);
+  color: #f59e0b;
+  border: 1px solid rgba(180, 83, 9, 0.4);
+}
+
+/* Light Mode Overrides */
+body.light-mode .leaderboard-shell {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  color: #0f172a;
+}
+
+body.light-mode .leaderboard-hero,
+body.light-mode .leaderboard-table-card {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+body.light-mode .lb-table th {
+  color: #475569;
+  border-bottom-color: rgba(15, 23, 42, 0.1);
+}
+
+body.light-mode .lb-table td {
+  border-bottom-color: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+}
+
+body.light-mode .lb-row:hover {
+  background: rgba(99, 102, 241, 0.04);
+}
+
+body.light-mode .tier-silver {
+  color: #475569;
+  background: rgba(148, 163, 184, 0.22);
+}
