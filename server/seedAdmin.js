@@ -1,29 +1,33 @@
-const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 require('dotenv').config();
+const { initDatabase } = require('./utils/sqliteDb');
 const User = require('./models/User');
 
-const seedAdmin = async () => {
+async function seedAdmin() {
     try {
-        await mongoose.connect(process.env.MONGO_URI);
-        console.log('MongoDB Connected');
+        await initDatabase();
 
-        // IMPORTANT: Change this to your registered email address!
-        const emailToPromote = 'test@example.com'; 
-
-        const user = await User.findOne({ email: emailToPromote });
-        if (user) {
-            user.role = 'admin';
-            await user.save();
-            console.log(`Successfully promoted ${emailToPromote} to admin!`);
-        } else {
-            console.log(`User with email ${emailToPromote} not found. Please register first.`);
+        const adminExists = await User.findOne({ email: 'admin@mockai.com' });
+        if (adminExists) {
+            console.log('Admin account already exists!');
+            process.exit(0);
         }
 
-        process.exit();
-    } catch (err) {
-        console.error(err);
+        const hashedPassword = await bcrypt.hash('admin123', 10);
+        await User.create({
+            name: 'System Admin',
+            email: 'admin@mockai.com',
+            password: hashedPassword,
+            role: 'admin',
+            isEmailVerified: true
+        });
+
+        console.log('Default Admin Created Successfully: admin@mockai.com / admin123');
+        process.exit(0);
+    } catch (error) {
+        console.error('Error seeding admin:', error);
         process.exit(1);
     }
-};
+}
 
 seedAdmin();

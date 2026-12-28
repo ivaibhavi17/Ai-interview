@@ -1,40 +1,31 @@
-const mongoose = require('mongoose');
+const { createCollectionModel, toIsoString } = require('../utils/sqliteDb');
 
-const questionSchema = new mongoose.Schema({
-    questionText: { type: String, required: true },
-    userAnswer: { type: String, required: true },
-    feedback: { type: String },
-    score: { type: Number, default: 0 },
-    difficulty: { type: String, default: 'Medium' },
-    videoUrl: { type: String },
-    fillerWords: { type: Number, default: 0 },
-    wpm: { type: Number, default: 0 },
-    followUpQuestion: { type: String },
-    isFollowUp: { type: Boolean, default: false }
+const InterviewRecord = createCollectionModel({
+    name: 'InterviewRecord',
+    table: 'interview_records',
+    refs: { userId: 'User' },
+    columns: [
+        { sql: 'user_id', extract: (d) => (d.userId ? String(d.userId) : null) },
+        { sql: 'overall_score', extract: (d) => Number(d.overallScore) || 0 },
+        { sql: 'created_at', extract: (d) => toIsoString(d.createdAt) }
+    ],
+    applyDefaults: (d) => ({
+        ...d,
+        userId: d.userId ? String(d.userId) : '',
+        overallScore: Number(d.overallScore) || 0,
+        fullVideoUrl: d.fullVideoUrl || '',
+        proctoring: {
+            tabSwitches: Number(d.proctoring?.tabSwitches) || 0,
+            faceMissingAlerts: Number(d.proctoring?.faceMissingAlerts) || 0,
+            phoneDetections: Number(d.proctoring?.phoneDetections) || 0,
+            multiPersonAlerts: Number(d.proctoring?.multiPersonAlerts) || 0,
+            eyeContactScore: d.proctoring?.eyeContactScore !== undefined ? Number(d.proctoring.eyeContactScore) : 100,
+            integrityScore: d.proctoring?.integrityScore !== undefined ? Number(d.proctoring.integrityScore) : 100,
+            warnings: Array.isArray(d.proctoring?.warnings) ? d.proctoring.warnings : []
+        },
+        questions: Array.isArray(d.questions) ? d.questions : [],
+        createdAt: toIsoString(d.createdAt)
+    })
 });
 
-const interviewRecordSchema = new mongoose.Schema({
-    userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true
-    },
-    overallScore: { type: Number, default: 0 },
-    fullVideoUrl: { type: String },
-    proctoring: {
-        tabSwitches: { type: Number, default: 0 },
-        faceMissingAlerts: { type: Number, default: 0 },
-        phoneDetections: { type: Number, default: 0 },
-        multiPersonAlerts: { type: Number, default: 0 },
-        eyeContactScore: { type: Number, default: 100 },
-        integrityScore: { type: Number, default: 100 },
-        warnings: [{ type: String }]
-    },
-    questions: [questionSchema],
-    createdAt: {
-        type: Date,
-        default: Date.now
-    }
-});
-
-module.exports = mongoose.model('InterviewRecord', interviewRecordSchema);
+module.exports = InterviewRecord;

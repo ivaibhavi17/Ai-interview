@@ -23,6 +23,13 @@ uploads/*
 *.webm
 *.pt
 
+# Local SQLite database & generated secrets
+server/data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
 # Python cache & virtualenvs
 __pycache__/
 **/__pycache__/

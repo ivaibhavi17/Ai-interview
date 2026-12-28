@@ -6,6 +6,7 @@ const Resume = require('../models/Resume');
 const QuestionBank = require('../models/QuestionBank');
 const SystemConfig = require('../models/SystemConfig');
 const { protect, admin } = require('../middleware/authMiddleware');
+const { initDatabase } = require('../utils/sqliteDb');
 
 // --- PUBLIC CONFIG (Accessible without login or by candidates for Announcement Banner) ---
 router.get('/public-config', async (req, res) => {
@@ -33,11 +34,9 @@ router.get('/stats', protect, admin, async (req, res) => {
         const resumeCount = await Resume.countDocuments();
         const questionCount = await QuestionBank.countDocuments();
 
-        const scoreAggregation = await InterviewRecord.aggregate([
-            { $group: { _id: null, avgScore: { $avg: '$overallScore' } } }
-        ]);
-
-        const avgScore = scoreAggregation.length > 0 ? Math.round(scoreAggregation[0].avgScore || 0) : 0;
+        const db = await initDatabase();
+        const scoreRes = await db.execute('SELECT AVG(overall_score) AS avgScore FROM interview_records');
+        const avgScore = Math.round(Number(scoreRes.rows[0]?.avgScore || 0));
 
         res.json({
             users: userCount,
@@ -89,7 +88,8 @@ router.put('/users/:id/role', protect, admin, async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        if (targetUser._id.toString() === req.user._id.toString() && role !== 'admin') {
+        const currentAdminId = String(req.user.id || req.user._id || '');
+        if (targetUser._id.toString() === currentAdminId && role !== 'admin') {
             return res.status(400).json({ message: 'You cannot demote yourself from admin.' });
         }
 
@@ -109,7 +109,8 @@ router.delete('/users/:id', protect, admin, async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        if (user._id.toString() === req.user._id.toString()) {
+        const currentAdminId = String(req.user.id || req.user._id || '');
+        if (user._id.toString() === currentAdminId) {
             return res.status(400).json({ message: 'You cannot delete your own admin account.' });
         }
 

@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { protect } = require('../middleware/authMiddleware');
+const { getJwtSecret } = require('../utils/jwtSecret');
 
 function formatUserResponse(user) {
     return {
@@ -43,7 +44,7 @@ function sanitizeProfileDetails(raw = {}) {
 function issueAuthToken(user, expiresIn = '7d') {
     return jwt.sign(
         { id: user._id, role: user.role, isGuest: Boolean(user.isGuest) },
-        process.env.JWT_SECRET,
+        getJwtSecret(),
         { expiresIn }
     );
 }

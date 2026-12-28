@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const InterviewRecord = require('../models/InterviewRecord');
 const { protect } = require('../middleware/authMiddleware');
+const { initDatabase } = require('../utils/sqliteDb');
 
 const uploadDir = process.env.VERCEL
     ? path.join(os.tmpdir(), 'uploads')
@@ -91,39 +92,33 @@ router.post('/save', protect, async (req, res) => {
 // Get Leaderboard rankings
 router.get('/leaderboard', async (req, res) => {
     try {
-        const pipeline = [
-            {
-                $group: {
-                    _id: "$userId",
-                    totalInterviews: { $sum: 1 },
-                    avgScore: { $avg: "$overallScore" },
-                    bestScore: { $max: "$overallScore" }
-                }
-            },
-            {
-                $lookup: {
-                    from: "users",
-                    localField: "_id",
-                    foreignField: "_id",
-                    as: "user"
-                }
-            },
-            { $unwind: "$user" },
-            {
-                $project: {
-                    userId: "$_id",
-                    name: "$user.name",
-                    email: "$user.email",
-                    totalInterviews: 1,
-                    avgScore: { $round: ["$avgScore", 1] },
-                    bestScore: 1
-                }
-            },
-            { $sort: { avgScore: -1, totalInterviews: -1 } },
-            { $limit: 20 }
-        ];
+        const db = await initDatabase();
+        const result = await db.execute(`
+            SELECT
+                ir.user_id AS userId,
+                u.data AS userData,
+                COUNT(*) AS totalInterviews,
+                ROUND(AVG(ir.overall_score), 1) AS avgScore,
+                MAX(ir.overall_score) AS bestScore
+            FROM interview_records ir
+            INNER JOIN users u ON u.id = ir.user_id
+            GROUP BY ir.user_id
+            ORDER BY avgScore DESC, totalInterviews DESC
+            LIMIT 20
+        `);
 
-        const leaderboard = await InterviewRecord.aggregate(pipeline);
+        const leaderboard = result.rows.map((row) => {
+            const userDoc = JSON.parse(String(row.userData));
+            return {
+                userId: String(row.userId),
+                name: userDoc.name,
+                email: userDoc.email,
+                totalInterviews: Number(row.totalInterviews || 0),
+                avgScore: Number(row.avgScore || 0),
+                bestScore: Number(row.bestScore || 0)
+            };
+        });
+
         res.status(200).json(leaderboard);
     } catch (error) {
         console.error('Leaderboard error:', error);

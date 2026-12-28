@@ -1,22 +1,15 @@
-const dns = require('dns');
-// Ensure MongoDB Atlas SRV queries resolve reliably on Windows before loading database modules
-if (process.platform === 'win32') {
-    try {
-        dns.setServers(['8.8.8.8', '1.1.1.1']);
-    } catch (e) {
-        console.log('DNS setServers notice:', e.message);
-    }
-}
-
 const express = require('express');
-const http = require('http');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const http = require('http');
+const bcrypt = require('bcryptjs');
 require('dotenv').config();
+
 const { initSocketHub } = require('./utils/socketHub');
+const { initDatabase, getDbConfig } = require('./utils/sqliteDb');
+const User = require('./models/User');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -30,27 +23,17 @@ const uploadDir = process.env.VERCEL
 fs.mkdirSync(uploadDir, { recursive: true });
 app.use('/uploads', express.static(uploadDir));
 
-const bcrypt = require('bcryptjs');
-const User = require('./models/User');
-
-// Cached MongoDB Connection (safe for both local runs and Vercel serverless cold starts)
-let cachedDbPromise = null;
+// Cached SQLite initialization (local file, /tmp on Vercel, or Turso if TURSO_DATABASE_URL is set)
+let initDbPromise = null;
 let adminSeedAttempted = false;
 
 async function connectDB() {
-    if (mongoose.connection.readyState === 1) {
-        return mongoose.connection;
-    }
-    if (!process.env.MONGO_URI) {
-        throw new Error('MONGO_URI environment variable is not set');
-    }
-    if (!cachedDbPromise) {
-        cachedDbPromise = mongoose.connect(process.env.MONGO_URI, {
-            serverSelectionTimeoutMS: 5000
-        }).then(async (conn) => {
-            console.log('MongoDB Connected');
+    if (!initDbPromise) {
+        initDbPromise = (async () => {
+            await initDatabase();
+            const cfg = getDbConfig();
+            console.log(`SQLite Database ready (${cfg.mode})`);
 
-            // Auto-seed default admin once per instance
             if (!adminSeedAttempted) {
                 adminSeedAttempted = true;
                 try {
@@ -61,30 +44,47 @@ async function connectDB() {
                             name: 'System Admin',
                             email: 'admin@mockai.com',
                             password: hashedPassword,
-                            role: 'admin'
+                            role: 'admin',
+                            isEmailVerified: true
                         });
                         console.log('Default admin created: admin@mockai.com / admin123');
                     }
                 } catch (err) {
-                    console.log('Error creating default admin:', err);
+                    console.log('Error creating default admin:', err.message);
                 }
             }
-            return conn;
-        }).catch((err) => {
-            cachedDbPromise = null;
-            console.error('MongoDB Connection Error:', err.message);
+        })().catch((err) => {
+            initDbPromise = null;
+            console.error('SQLite Initialization Error:', err.message);
             throw err;
         });
     }
-    return cachedDbPromise;
+    return initDbPromise;
 }
 
-// Kick off connection on startup locally (non-blocking)
 if (require.main === module) {
     connectDB().catch(() => {});
 }
 
-// Ensure DB is connected before handling API routes (prevents buffering timeouts on Vercel)
+// Health check
+app.get('/api/health', async (req, res) => {
+    try {
+        await connectDB();
+        const cfg = getDbConfig();
+        res.status(200).json({
+            status: 'ok',
+            database: cfg.mode
+        });
+    } catch (err) {
+        res.status(500).json({
+            status: 'error',
+            message: 'Database connection failed',
+            error: err.message
+        });
+    }
+});
+
+// Ensure SQLite schema is initialized before handling API routes
 app.use('/api', async (req, res, next) => {
     try {
         await connectDB();
@@ -99,7 +99,7 @@ app.use('/api', async (req, res, next) => {
 
 // Test Route
 app.get('/', (req, res) => {
-    res.send('Server is running');
+    res.send('Server is running (SQLite)');
 });
 
 // Routes

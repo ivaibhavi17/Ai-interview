@@ -1,36 +1,34 @@
-const mongoose = require('mongoose');
+const { createCollectionModel, toIsoString } = require('../utils/sqliteDb');
 
-const resumeSchema = new mongoose.Schema({
-    userId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true
-    },
-    resumeText: {
-        type: String,
-        required: true
-    },
-    fileName: {
-        type: String
-    },
-    candidateDetails: {
-        fullName: { type: String, default: '' },
-        email: { type: String, default: '' },
-        phone: { type: String, default: '' },
-        location: { type: String, default: '' },
-        currentRole: { type: String, default: '' },
-        experience: { type: String, default: '' },
-        education: { type: String, default: '' },
-        skills: { type: String, default: '' },
-        linkedin: { type: String, default: '' },
-        github: { type: String, default: '' },
-        summary: { type: String, default: '' },
-        suggestedRole: { type: String, default: '' }
-    },
-    uploadedAt: {
-        type: Date,
-        default: Date.now
-    }
+const Resume = createCollectionModel({
+    name: 'Resume',
+    table: 'resumes',
+    refs: { userId: 'User' },
+    columns: [
+        { sql: 'user_id', extract: (d) => (d.userId ? String(d.userId) : null) },
+        { sql: 'uploaded_at', extract: (d) => toIsoString(d.uploadedAt) }
+    ],
+    applyDefaults: (d) => ({
+        ...d,
+        userId: d.userId ? String(d.userId) : '',
+        resumeText: d.resumeText || '',
+        fileName: d.fileName || '',
+        candidateDetails: {
+            fullName: d.candidateDetails?.fullName || '',
+            email: d.candidateDetails?.email || '',
+            phone: d.candidateDetails?.phone || '',
+            location: d.candidateDetails?.location || '',
+            currentRole: d.candidateDetails?.currentRole || '',
+            experience: d.candidateDetails?.experience || '',
+            education: d.candidateDetails?.education || '',
+            skills: d.candidateDetails?.skills || '',
+            linkedin: d.candidateDetails?.linkedin || '',
+            github: d.candidateDetails?.github || '',
+            summary: d.candidateDetails?.summary || '',
+            suggestedRole: d.candidateDetails?.suggestedRole || ''
+        },
+        uploadedAt: toIsoString(d.uploadedAt)
+    })
 });
 
-module.exports = mongoose.model('Resume', resumeSchema);
+module.exports = Resume;
