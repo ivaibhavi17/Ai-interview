@@ -33,29 +33,69 @@ app.use('/uploads', express.static(uploadDir));
 const bcrypt = require('bcryptjs');
 const User = require('./models/User');
 
-// MongoDB Connection
-mongoose.connect(process.env.MONGO_URI)
-    .then(async () => {
-        console.log('MongoDB Connected');
-        
-        // Auto-seed default admin
-        try {
-            const adminExists = await User.findOne({ email: 'admin@mockai.com' });
-            if (!adminExists) {
-                const hashedPassword = await bcrypt.hash('admin123', 10);
-                await User.create({
-                    name: 'System Admin',
-                    email: 'admin@mockai.com',
-                    password: hashedPassword,
-                    role: 'admin'
-                });
-                console.log('Default admin created: admin@mockai.com / admin123');
+// Cached MongoDB Connection (safe for both local runs and Vercel serverless cold starts)
+let cachedDbPromise = null;
+let adminSeedAttempted = false;
+
+async function connectDB() {
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+    if (!process.env.MONGO_URI) {
+        throw new Error('MONGO_URI environment variable is not set');
+    }
+    if (!cachedDbPromise) {
+        cachedDbPromise = mongoose.connect(process.env.MONGO_URI, {
+            serverSelectionTimeoutMS: 5000
+        }).then(async (conn) => {
+            console.log('MongoDB Connected');
+
+            // Auto-seed default admin once per instance
+            if (!adminSeedAttempted) {
+                adminSeedAttempted = true;
+                try {
+                    const adminExists = await User.findOne({ email: 'admin@mockai.com' });
+                    if (!adminExists) {
+                        const hashedPassword = await bcrypt.hash('admin123', 10);
+                        await User.create({
+                            name: 'System Admin',
+                            email: 'admin@mockai.com',
+                            password: hashedPassword,
+                            role: 'admin'
+                        });
+                        console.log('Default admin created: admin@mockai.com / admin123');
+                    }
+                } catch (err) {
+                    console.log('Error creating default admin:', err);
+                }
             }
-        } catch (err) {
-            console.log('Error creating default admin:', err);
-        }
-    })
-    .catch((err) => console.log(err));
+            return conn;
+        }).catch((err) => {
+            cachedDbPromise = null;
+            console.error('MongoDB Connection Error:', err.message);
+            throw err;
+        });
+    }
+    return cachedDbPromise;
+}
+
+// Kick off connection on startup locally (non-blocking)
+if (require.main === module) {
+    connectDB().catch(() => {});
+}
+
+// Ensure DB is connected before handling API routes (prevents buffering timeouts on Vercel)
+app.use('/api', async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (err) {
+        return res.status(500).json({
+            message: 'Database connection failed',
+            error: err.message
+        });
+    }
+});
 
 // Test Route
 app.get('/', (req, res) => {

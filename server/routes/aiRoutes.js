@@ -249,6 +249,13 @@ router.post('/proctor-frame', async (req, res) => {
         if (!imageBase64) {
             return res.status(400).json({ message: 'imageBase64 is required' });
         }
+        if (!process.env.AI_ENGINE_URL && process.env.VERCEL) {
+            return res.status(200).json({
+                available: false,
+                engine: 'browser-fallback',
+                reason: 'Python AI engine not configured'
+            });
+        }
         const aiEngineBase = process.env.AI_ENGINE_URL || 'http://127.0.0.1:8000';
         const normalizedBase = aiEngineBase.endsWith('/') ? aiEngineBase : `${aiEngineBase}/`;
         const analyzeFrameUrl = new URL('analyze-frame', normalizedBase).toString();
