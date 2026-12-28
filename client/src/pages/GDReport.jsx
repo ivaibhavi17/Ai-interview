@@ -17,7 +17,7 @@ const SAMPLE_GD_DATA = {
     companyDrive: "TCS NQT Campus Placement Drive",
     collegeRollNo: "21CS042",
     department: "Computer Science & Engineering",
-    candidateName: "Manthan Makwana",
+    candidateName: "Vaibhavi Makwana",
     date: new Date().toISOString(),
     evaluation: {
         timeUtilizationPercent: 85,

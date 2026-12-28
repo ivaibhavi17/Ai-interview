@@ -108,7 +108,7 @@ function Signup() {
                                 className="auth-input"
                                 type="text"
                                 name="name"
-                                placeholder="Manthan Makwana"
+                                placeholder="Vaibhavi Makwana"
                                 value={formData.name}
                                 onChange={handleChange}
                                 required
