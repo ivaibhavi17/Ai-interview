@@ -41,7 +41,7 @@ export function useVisionProctoring({
         if (!enabled) return undefined;
 
         const user = JSON.parse(localStorage.getItem('user') || 'null');
-        const socket = io(API_BASE_URL, {
+        const socket = io(API_BASE_URL || undefined, {
             transports: ['websocket', 'polling']
         });
         socketRef.current = socket;

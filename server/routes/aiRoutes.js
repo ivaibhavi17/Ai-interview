@@ -249,8 +249,10 @@ router.post('/proctor-frame', async (req, res) => {
         if (!imageBase64) {
             return res.status(400).json({ message: 'imageBase64 is required' });
         }
-        const aiEngineUrl = (process.env.AI_ENGINE_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
-        const response = await axios.post(`${aiEngineUrl}/analyze-frame`, { imageBase64 }, { timeout: 2500 });
+        const aiEngineBase = process.env.AI_ENGINE_URL || 'http://127.0.0.1:8000';
+        const normalizedBase = aiEngineBase.endsWith('/') ? aiEngineBase : `${aiEngineBase}/`;
+        const analyzeFrameUrl = new URL('analyze-frame', normalizedBase).toString();
+        const response = await axios.post(analyzeFrameUrl, { imageBase64 }, { timeout: 2500 });
         return res.status(200).json(response.data);
     } catch (err) {
         return res.status(200).json({

@@ -5,6 +5,7 @@ Run with: uvicorn api_server:app --host 0.0.0.0 --port 8000 --reload
 
 import os
 import shutil
+import tempfile
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -33,7 +34,11 @@ vision_proctor = YOLOProctorEngine()
 class FrameAnalysisRequest(BaseModel):
     imageBase64: str
 
-TEMP_DIR = os.path.join(os.path.dirname(__file__), "temp_uploads")
+TEMP_DIR = (
+    os.path.join(tempfile.gettempdir(), "temp_uploads")
+    if os.environ.get("VERCEL")
+    else os.path.join(os.path.dirname(__file__), "temp_uploads")
+)
 os.makedirs(TEMP_DIR, exist_ok=True)
 
 

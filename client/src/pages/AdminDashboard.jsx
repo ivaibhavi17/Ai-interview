@@ -84,7 +84,7 @@ function AdminDashboard() {
   }, [navigate]);
 
   useEffect(() => {
-    const socket = io(API_BASE_URL, { transports: ['websocket', 'polling'] });
+    const socket = io(API_BASE_URL || undefined, { transports: ['websocket', 'polling'] });
     socket.on('connect', () => {
       setRtdsStatus('RTDS Connected');
       socket.emit('admin:subscribe-proctoring');

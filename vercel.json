@@ -1,0 +1,45 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "ai_engine": {
+      "root": "ai_engine",
+      "framework": "fastapi",
+      "entrypoint": "api_server:app"
+    },
+    "client": {
+      "root": "client",
+      "framework": "vite"
+    },
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "index.js",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "ai_engine",
+          "format": "url",
+          "env": "AI_ENGINE_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "server" }
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": { "service": "server" }
+    },
+    {
+      "source": "/socket.io/(.*)",
+      "destination": { "service": "server" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "client" }
+    }
+  ]
+}
